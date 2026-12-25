@@ -3,6 +3,8 @@ import { MapContainer, TileLayer, CircleMarker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import StocksPanel from "./StocksPanel";
 import NewsPanel from "./NewsPanel";
+import { API, DEMO } from "./config";
+import { createFleet, tick } from "./simulator";
 
 const COLORS = {
   "Crude Tanker": "#e63946",
@@ -15,9 +17,18 @@ export default function App() {
   const [ships, setShips] = useState([]);
 
   useEffect(() => {
+    if (DEMO) {
+      const fleet = createFleet(150);
+      setShips(fleet.map((s) => ({ ...s })));
+      const id = setInterval(() => {
+        tick(fleet, 1);
+        setShips(fleet.map((s) => ({ ...s })));
+      }, 1000);
+      return () => clearInterval(id);
+    }
     const load = async () => {
       try {
-        const res = await fetch("http://localhost:5000/api/ships");
+        const res = await fetch(`${API}/api/ships`);
         setShips(await res.json());
       } catch (err) {
         console.error("Could not reach server:", err);
